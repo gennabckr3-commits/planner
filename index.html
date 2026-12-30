@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Planner</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Planner"><meta name="theme-color" content="#b8216a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;min-height:100vh;background:#a3205c linear-gradient(160deg,#c42a72,#6d1240) fixed;color:#fff;font:17px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:460px;margin:auto;padding:calc(48px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom))}img{width:76px;border-radius:18px;display:block}h1{font-size:28px;line-height:1.2;margin:20px 0 8px}p{margin:0 0 16px}ol{padding-left:22px;margin:0 0 20px}li{margin:0 0 10px}
+label{display:flex;justify-content:center;align-items:center;min-height:52px;border-radius:26px;background:#fff;color:#6d1240;font-weight:600;cursor:pointer;position:relative}label:focus-within{outline:3px solid #ffc2dc;outline-offset:3px}input{position:absolute;opacity:0;width:1px}[hidden]{display:none!important}#msg{margin-top:16px}</style></head>
+<body><main hidden><img src="icon.png" alt="">
+<section id="add" hidden><h1>Put this on your Home Screen</h1><ol><li>Tap the <b>Share</b> button.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Close Safari and open <b>Planner</b> from its new icon.</li></ol><p>If you see <b>Open as Web App</b>, leave it on.</p></section>
+<section id="pick" hidden><h1>Open your planner</h1><p>Choose your planner file. You only do this once, and it stays on this device.</p><label>Choose my planner file<input type="file" accept=".json,application/json"></label><p id="msg" role="status"></p></section></main>
+<script>(()=>{
+const $=s=>document.querySelector(s);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const db=()=>new Promise((y,n)=>{const r=indexedDB.open('planner',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const get=async k=>{const d=await db();return new Promise((y,n)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>{d.close();y(q.result)};q.onerror=()=>n(q.error)})};
+const put=async m=>{const d=await db();return new Promise((y,n)=>{const x=d.transaction('kv','readwrite');for(const k in m)x.objectStore('kv').put(m[k],k);x.oncomplete=()=>{d.close();y()};x.onerror=x.onabort=()=>n(x.error)})};
+const open=p=>{window.__photos=p.photos;document.open();document.write(p.html);document.close()};
+const show=()=>{const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;$('main').hidden=false;$(ios&&!app?'#add':'#pick').hidden=false};
+$('input').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const say=t=>$('#msg').textContent=t;say('Opening…');
+ let x;try{x=JSON.parse(await f.text())}catch{}
+ if(!x||x.planner!==1||typeof x.html!=='string'||!x.photos||!x.state)return say('That isn’t your planner file. Look for the one called “My planner file”.');
+ try{await put({pack:{html:x.html,photos:x.photos},state:JSON.stringify(x.state)});location.reload()}catch{say('Your planner couldn’t be saved here. Free up some space on your phone and try again.')}};
+get('pack').then(p=>p?open(p):show(),show);
+})()</script></body></html>
